@@ -2,12 +2,14 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import { morganMiddleware } from "./config/logger.js";
 import driverRouter from "./routes/driver.routes.js";
 
 const app = express();
 
 app.use(cors());
 app.use(helmet());
+app.use(morganMiddleware);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
