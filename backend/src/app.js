@@ -4,6 +4,10 @@ import cors from "cors";
 import helmet from "helmet";
 import { morganMiddleware } from "./config/logger.js";
 import driverRouter from "./routes/driver.routes.js";
+import {
+  notFoundHandler,
+  errorHandler,
+} from "./middlewares/error.middleware.js";
 
 const app = express();
 
@@ -22,5 +26,8 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/api/v1/drivers", driverRouter);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;
