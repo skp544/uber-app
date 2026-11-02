@@ -1,4 +1,11 @@
-import UserModel from "../models/user.model";
+import UserModel from "../models/user.model.js";
+import { jwt } from "../utils/jwt.js";
+import {
+  badRequestError,
+  notFoundError,
+  unauthorizedError,
+} from "../utils/api-error.js";
+import { successResponse } from "../utils/api-response.js";
 
 export const signUp = async (req, res) => {
   const { name, email, password, role, phone } = req.body;
@@ -8,7 +15,7 @@ export const signUp = async (req, res) => {
   });
 
   if (existingUser) {
-    badRequestError("Email already exists");
+    return badRequestError("Email already exists");
   }
 
   const newUser = await UserModel.create({
@@ -19,7 +26,12 @@ export const signUp = async (req, res) => {
     phone,
   });
 
-  successResponse({ res, message, statusCode: 201, data: newUser });
+  successResponse({
+    res,
+    message: "User created successfully",
+    statusCode: 201,
+    data: newUser,
+  });
 };
 
 export const login = async (req, res) => {
@@ -27,13 +39,35 @@ export const login = async (req, res) => {
 
   const user = await UserModel.findOne({ email });
 
-  if (!user) notFoundError("User not found");
+  if (!user) return notFoundError("User not found");
 
   const isPasswordValid = await user.comparePassword(password);
 
-  if (!isPasswordValid) unauthorizedError("Invalid password");
+  if (!isPasswordValid) return unauthorizedError("Invalid password");
 
   const { password: userPassword, ...userData } = user;
 
-  successResponse({ res, message: "Login successful", data: userData });
+  const jwtPayload = {
+    id: user._id,
+    email: user.email,
+    role: user.role,
+  };
+
+  const token = jwt.sign(jwtPayload);
+
+  successResponse({
+    res,
+    message: "Login successful",
+    data: { user: userData, token },
+  });
+};
+
+export const getUserProfile = async (req, res) => {
+  const userId = req.user.id;
+
+  const user = await UserModel.findById(userId).select("-password");
+
+  if (!user) return notFoundError("User not found");
+
+  successResponse({ res, message: "User profile fetched", data: user });
 };

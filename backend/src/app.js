@@ -3,11 +3,11 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { morganMiddleware } from "./config/logger.js";
-import driverRouter from "./routes/driver.routes.js";
 import {
   notFoundHandler,
   errorHandler,
 } from "./middlewares/error.middleware.js";
+import router from "./routes/index.js";
 
 const app = express();
 
@@ -25,7 +25,7 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.use("/api/v1/drivers", driverRouter);
+app.use("/api/v1", router);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
