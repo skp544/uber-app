@@ -15,7 +15,7 @@ export const signUp = async (req, res) => {
   });
 
   if (existingUser) {
-    return badRequestError("Email already exists");
+    throw badRequestError("Email already exists");
   }
 
   const newUser = await UserModel.create({
@@ -30,7 +30,7 @@ export const signUp = async (req, res) => {
     res,
     message: "User created successfully",
     statusCode: 201,
-    data: newUser,
+    data: { ...newUser.toObject(), password: undefined },
   });
 };
 
@@ -39,13 +39,13 @@ export const login = async (req, res) => {
 
   const user = await UserModel.findOne({ email });
 
-  if (!user) return notFoundError("User not found");
+  if (!user) throw notFoundError("User not found");
 
   const isPasswordValid = await user.comparePassword(password);
 
-  if (!isPasswordValid) return unauthorizedError("Invalid password");
+  if (!isPasswordValid) throw unauthorizedError("Invalid password");
 
-  const { password: userPassword, ...userData } = user;
+  const { password: _pw, ...userData } = user.toObject();
 
   const jwtPayload = {
     id: user._id,
@@ -67,7 +67,7 @@ export const getUserProfile = async (req, res) => {
 
   const user = await UserModel.findById(userId).select("-password");
 
-  if (!user) return notFoundError("User not found");
+  if (!user) throw notFoundError("User not found");
 
   successResponse({ res, message: "User profile fetched", data: user });
 };
