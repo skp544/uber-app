@@ -5,5 +5,8 @@ export const userRepository = {
 
   findByEmail: (email) => UserModel.findOne({ email }).select("-password"),
 
+  // login needs the hash for comparePassword
+  findByEmailWithPassword: (email) => UserModel.findOne({ email }),
+
   create: (userData) => UserModel.create(userData),
 };

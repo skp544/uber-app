@@ -31,7 +31,7 @@ export const login = async (req, res) => {
 export const getUserProfile = async (req, res) => {
   const userId = req.user.id;
 
-  const user = meService(userId);
+  const user = await meService(userId);
 
   successResponse({ res, message: "User profile fetched", data: user });
 };

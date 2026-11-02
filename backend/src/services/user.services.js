@@ -15,21 +15,19 @@ export const signupService = async (userData) => {
 
   const newUser = await userRepository.create(userData);
 
-  const { password: _pw, ...userData } = newUser.toObject();
+  const { password: _pw, ...safeUser } = newUser.toObject();
 
-  return userData;
+  return safeUser;
 };
 
 export const loginService = async (userData) => {
-  const user = await userRepository.findByEmail(userData.email);
+  const user = await userRepository.findByEmailWithPassword(userData.email);
 
   if (!user) throw notFoundError("User not found");
 
-  const isPasswordValid = await user.comparePassword(password);
+  const isPasswordValid = await user.comparePassword(userData.password);
 
   if (!isPasswordValid) throw unauthorizedError("Invalid password");
-
-  const { password: _pw, ...userData } = user.toObject();
 
   const jwtPayload = {
     id: user._id,
