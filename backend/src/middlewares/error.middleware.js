@@ -1,6 +1,6 @@
 import { logger } from "../config/logger.js";
 import { errorResponse } from "../utils/api-response.js";
-import { normalizeError, notFoundError } from "../utils/ApiError.js";
+import { normalizeError, notFoundError } from "../utils/api-error.js";
 
 export const notFoundHandler = (req, res, next) => {
   next(notFoundError(`Route not found: ${req.method} ${req.originalUrl}`));
