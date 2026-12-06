@@ -27,9 +27,17 @@ export const isAuth = async (req, _res, next) => {
   }
 };
 
+export const isPassenger = (req, _res, next) => {
+  if (req.user.role !== "passenger") {
+    throw unauthorizedError("Access Denied");
+  }
+
+  next();
+};
+
 export const isDriver = (req, _res, next) => {
   if (req.user.role !== "driver") {
-    throw unauthorizedError("Access denied: Driver role required");
+    throw unauthorizedError("Access denied");
   }
   next();
 };
