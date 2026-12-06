@@ -1,22 +1,24 @@
 import mongoose from "mongoose";
 
-const bookingSchema = new mongoose.Schema({
-  passenger: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-  },
-  driver: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-    default: null,
-  },
-
-  source: {
-    latitude: {
-      type: Number,
+const bookingSchema = new mongoose.Schema(
+  {
+    passenger: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
     },
-    longitude: {
-      type: Number,
+    driver: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    source: {
+      latitude: {
+        type: Number,
+      },
+      longitude: {
+        type: Number,
+      },
     },
 
     destination: {
@@ -26,6 +28,10 @@ const bookingSchema = new mongoose.Schema({
       longitude: {
         type: Number,
       },
+    },
+
+    distance: {
+      type: Number,
     },
     fare: {
       type: Number,
@@ -43,7 +49,10 @@ const bookingSchema = new mongoose.Schema({
       type: Number,
     },
   },
-});
+  {
+    timestamps: true,
+  },
+);
 
 const BookingModel = mongoose.model("Booking", bookingSchema);
 

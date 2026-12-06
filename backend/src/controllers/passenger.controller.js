@@ -18,5 +18,5 @@ export const createBooking = async (req, res) => {
 
   //
 
-  return successResponse();
+  return successResponse({ res, data: booking });
 };
