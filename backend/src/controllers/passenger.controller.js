@@ -14,9 +14,13 @@ export const createBooking = async (req, res) => {
 
   // find nearby drivers -> using redis db
 
+  const driverIds = [];
+
+  const nearbyDrivers = await bookingService.findNearByDrivers(source);
+
   // notify the nearby drivers
 
   //
 
-  return successResponse({ res, data: booking });
+  return successResponse({ res, data: { booking, nearbyDrivers } });
 };

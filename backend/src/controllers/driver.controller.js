@@ -1,6 +1,6 @@
 import { validationError } from "../utils/api-error.js";
 import * as driverService from "../services/driver.service.js";
-import { successResponse } from "../utils/api-response";
+import { successResponse } from "../utils/api-response.js";
 
 export const updateLocation = async (req, res) => {
   const { latitude, longitude } = req.body;

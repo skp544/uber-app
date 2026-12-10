@@ -9,4 +9,7 @@ export const userRepository = {
   findByEmailWithPassword: (email) => UserModel.findOne({ email }),
 
   create: (userData) => UserModel.create(userData),
+
+  updateLocation: (driverId, location) =>
+    UserModel.findByIdAndUpdate(driverId, { location }, { new: true }),
 };

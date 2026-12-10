@@ -6,6 +6,8 @@ import {
 
 import * as bookingRepository from "../repositories/booking.repository.js";
 import { getHaversineDistance } from "../utils/distance.js";
+import * as locationService from "../services/location.service.js";
+import { contentSecurityPolicy } from "helmet";
 
 export const createBooking = async ({ passengerId, source, destination }) => {
   const distance = getHaversineDistance({
@@ -32,4 +34,21 @@ export const createBooking = async ({ passengerId, source, destination }) => {
   const booking = bookingRepository.createBooking(bookingData);
 
   return booking;
+};
+
+export const findNearByDrivers = async (location, radius = 5) => {
+  const longitude = parseFloat(location.longitude);
+  const latitude = parseFloat(location.latitude);
+
+  const radiusKm = parseFloat(radius);
+
+  const nearbyDrivers = await locationService.findNearByDrivers(
+    longitude,
+    latitude,
+    radiusKm,
+  );
+
+  console.log("nearby drivers: ", nearbyDrivers);
+
+  return nearbyDrivers;
 };
