@@ -31,3 +31,21 @@ export const findNearByDrivers = async (longitude, latitude, radiusKm) => {
 
   return nearbyDrivers;
 };
+
+export const serDriverSocket = async (driverId, socketId) => {
+  await redisClient.set(`driver:${driverId}`, socketId);
+};
+
+export const getDriverSet = async (driverId) => {
+  await redisClient.get(`driver:${driverId}`);
+};
+
+export const deleteDriverSocket = async (driverId) => {
+  await redisClient.del(`driver:${driverId}`);
+};
+
+export const deleteBySocket = async (socketId) => {
+  const driverId = await redisClient.get(socketId);
+
+  deleteDriverSocket(driverId);
+};
