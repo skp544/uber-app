@@ -1,6 +1,6 @@
 import redisClient from "../utils/redis-client.js";
 
-const setDriverSocket = async (driverId, socketId) => {
+export const setDriverSocket = async (driverId, socketId) => {
   try {
     await redisClient.hSet("driverSockets", driverId, socketId);
   } catch (err) {
@@ -8,7 +8,7 @@ const setDriverSocket = async (driverId, socketId) => {
   }
 };
 
-const getDriverSocket = async (driverId) => {
+export const getDriverSocket = async (driverId) => {
   try {
     return await redisClient.hGet("driverSockets", driverId);
   } catch (err) {
