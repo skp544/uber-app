@@ -6,7 +6,7 @@ redisClient.on("connect", () => {
   console.log("Connected to redis");
 });
 
-redisClient.on("error", () => {
+redisClient.on("error", (err) => {
   console.log("redis connection error", err);
 });
 

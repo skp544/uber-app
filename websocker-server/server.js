@@ -1,6 +1,9 @@
 import { app, io, server } from "./config/app-config.js";
 import notificationRouter from "./routes/notification.routes.js";
-import { setDriverSocket } from "./services/driver.services.js";
+import {
+  setDriverSocket,
+  removeDriverSocket,
+} from "./services/driver.services.js";
 
 app.use("/api", notificationRouter);
 
@@ -14,6 +17,7 @@ io.on("connection", (socket) => {
       const { driverId } = data;
 
       await setDriverSocket(driverId, socket.id);
+      socket.data.driverId = driverId;
 
       socket.emit("login-success", {
         message: "successfully connected",
@@ -28,8 +32,17 @@ io.on("connection", (socket) => {
 
   // handle disconnection
 
-  socket.on("disconnect", async (data) => {
-    console.log("disconnected");
+  socket.on("disconnect", async () => {
+    console.log("disconnected", socket.id);
+
+    const { driverId } = socket.data;
+    if (!driverId) return;
+
+    try {
+      await removeDriverSocket(driverId, socket.id);
+    } catch (err) {
+      console.log("failed to remove driver socket", err);
+    }
   });
 });
 

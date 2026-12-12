@@ -15,3 +15,12 @@ export const getDriverSocket = async (driverId) => {
     throw err;
   }
 };
+
+// Remove the driver's socket only if it is still the one stored, so a stale
+// disconnect does not wipe out a newer login from the same driver.
+export const removeDriverSocket = async (driverId, socketId) => {
+  const current = await redisClient.hGet("driverSockets", driverId);
+  if (current === socketId) {
+    await redisClient.hDel("driverSockets", driverId);
+  }
+};
