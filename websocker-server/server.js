@@ -1,3 +1,5 @@
+import "dotenv/config";
+
 import { app, io, server } from "./config/app-config.js";
 import notificationRouter from "./routes/notification.routes.js";
 import {
@@ -6,6 +8,11 @@ import {
 } from "./services/driver.services.js";
 
 app.use("/api", notificationRouter);
+
+// serve the driver test page at http://localhost:<PORT>/
+app.get("/", (req, res) => {
+  res.sendFile("public.html", { root: import.meta.dirname });
+});
 
 io.on("connection", (socket) => {
   console.log("new connection", socket.id);
