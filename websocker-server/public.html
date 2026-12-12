@@ -136,8 +136,9 @@
       <div class="login-form">
         <input
           type="email"
+          id="email"
           placeholder="enter email"
-          value="driver@example.com"
+          value="skpsystaldyn@gmail.com"
         />
         <input
           type="password"
@@ -162,6 +163,10 @@
       let currentDriverId = null;
       let currentRiderNotifications = new Map();
       let token = null;
+
+      function confirmRide(rideId) {
+        console.log("rideId");
+      }
 
       function setSocketUpEvents() {
         socket.on("login-success", (data) => {
@@ -231,15 +236,30 @@
 
           token = data.data.token;
 
-          alert("Logged in successfully!");
+          // login only returns the token, so fetch the user to get the driver id
+          const meResponse = await fetch(
+            "http://localhost:5005/api/v1/auth/me",
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
 
-          currentDriverId = data.data.user._id;
+          if (!meResponse.ok) {
+            throw new Error(`HTTP error status: ${meResponse.status}`);
+          }
+
+          const me = await meResponse.json();
+          const user = me.data;
+
+          currentDriverId = user._id;
+
+          alert("Logged in successfully!");
 
           connectToWebSocket();
 
           socket.emit("driver-login", {
-            driverId: data.data?.user._id,
-            name: data.data?.user?.name || email?.split("@")[0],
+            driverId: user._id,
+            name: user.name || email.split("@")[0],
           });
         } catch (err) {
           console.log("login error: ", err);
