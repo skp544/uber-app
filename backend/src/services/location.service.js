@@ -49,3 +49,16 @@ export const deleteBySocket = async (socketId) => {
 
   deleteDriverSocket(driverId);
 };
+
+export const storeNotifiedDrivers = async (bookingId, driverIds) => {
+  console.log("BookingId: ", bookingId);
+  console.log("Driver Ids: ", driverIds);
+
+  for (const driverId of driverIds) {
+    const addedCount = await redisClient.sAdd(
+      `notifiedDrivers:${bookingId}`,
+      driverId,
+    );
+    console.log(`Added driver ${driverId} to the set for booking ${bookingId}`);
+  }
+};

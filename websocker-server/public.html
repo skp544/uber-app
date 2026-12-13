@@ -98,6 +98,14 @@
         cursor: not-allowed;
       }
 
+      .btn-danger {
+        background: #dc2626;
+      }
+
+      .btn-danger:hover {
+        background: #b91c1c;
+      }
+
       .empty-state {
         margin: 0;
         color: #6b7280;
@@ -147,6 +155,14 @@
           value="123456"
         />
         <button id="loginBtn" onclick="login()">Login</button>
+        <button
+          id="disconnectBtn"
+          class="btn-danger"
+          onclick="disconnect()"
+          hidden
+        >
+          Disconnect
+        </button>
       </div>
     </div>
 
@@ -173,6 +189,7 @@
           document.getElementById("loginBtn").disabled = true;
           document.getElementById("email").disabled = true;
           document.getElementById("password").disabled = true;
+          document.getElementById("disconnectBtn").hidden = false;
         });
 
         socket.on("new-ride-notification", (data) => {
@@ -203,6 +220,48 @@
             container.appendChild(riderRequest);
           });
         });
+
+        socket.on("connect", () => {
+          updateConnectionStatus(true);
+        });
+
+        socket.on("disconnect", () => {
+          updateConnectionStatus(false);
+        });
+      }
+
+      function updateConnectionStatus(isConnected) {
+        const statusEl = document.getElementById("connectionStatus");
+
+        if (isConnected) {
+          statusEl.textContent = "Connected to server";
+          statusEl.className = "status connected";
+        } else {
+          statusEl.textContent = "Disconnected from server";
+          statusEl.className = "status disconnected";
+        }
+      }
+
+      function disconnect() {
+        if (socket) {
+          // the server removes this driver from Redis when the socket closes
+          socket.disconnect();
+          socket = null;
+        }
+
+        currentDriverId = null;
+        token = null;
+        currentRiderNotifications.clear();
+
+        document.getElementById("rideNotifications").innerHTML =
+          '<p class="empty-state">No active ride notifications</p>';
+
+        document.getElementById("loginBtn").disabled = false;
+        document.getElementById("email").disabled = false;
+        document.getElementById("password").disabled = false;
+        document.getElementById("disconnectBtn").hidden = true;
+
+        updateConnectionStatus(false);
       }
 
       async function connectToWebSocket() {
