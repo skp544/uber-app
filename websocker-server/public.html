@@ -180,8 +180,53 @@
       let currentRiderNotifications = new Map();
       let token = null;
 
-      function confirmRide(rideId) {
-        console.log("rideId");
+      function removeRideCard(rideId) {
+        currentRiderNotifications.delete(rideId);
+
+        document.getElementById(`ride-${rideId}`)?.remove();
+
+        if (currentRiderNotifications.size === 0) {
+          document.getElementById("rideNotifications").innerHTML =
+            '<p class="empty-state">No active ride notifications</p>';
+        }
+      }
+
+      async function confirmRide(rideId) {
+        const button = document.querySelector(`#ride-${rideId} button`);
+        if (button) button.disabled = true;
+
+        try {
+          const response = await fetch(
+            `http://localhost:5005/api/v1/booking/${rideId}/confirm`,
+            {
+              method: "POST",
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+
+          const result = await response.json().catch(() => ({}));
+
+          // 409: another driver confirmed it first (or it was cancelled)
+          if (response.status === 409) {
+            alert(result.message || "This ride is no longer available");
+            removeRideCard(rideId);
+            return;
+          }
+
+          if (!response.ok) {
+            throw new Error(
+              result.message || `HTTP error status: ${response.status}`,
+            );
+          }
+
+          alert("Booking confirmed!");
+          removeRideCard(rideId);
+        } catch (err) {
+          console.log("confirm error: ", err);
+          alert(err.message || "failed to confirm booking");
+
+          if (button) button.disabled = false;
+        }
       }
 
       function setSocketUpEvents() {
@@ -219,6 +264,11 @@
             `;
             container.appendChild(riderRequest);
           });
+        });
+
+        // another driver confirmed this ride (or it was cancelled)
+        socket.on("remove-ride-notification", (data) => {
+          removeRideCard(data.rideId);
         });
 
         socket.on("connect", () => {

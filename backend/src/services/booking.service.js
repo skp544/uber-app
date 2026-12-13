@@ -7,7 +7,16 @@ import {
 import * as bookingRepository from "../repositories/booking.repository.js";
 import { getHaversineDistance } from "../utils/distance.js";
 import * as locationService from "../services/location.service.js";
-import { contentSecurityPolicy } from "helmet";
+import mongoose from "mongoose";
+import axios from "axios";
+import { ENV_CONFIG } from "../config/env-config.js";
+import { logger } from "../config/logger.js";
+import {
+  badRequestError,
+  conflictError,
+  forbiddenError,
+  notFoundError,
+} from "../utils/api-error.js";
 
 export const createBooking = async ({ passengerId, source, destination }) => {
   const distance = getHaversineDistance({
@@ -51,4 +60,69 @@ export const findNearByDrivers = async (location, radius = 5) => {
   console.log("nearby drivers: ", nearbyDrivers);
 
   return nearbyDrivers;
+};
+
+export const confirmBooking = async ({ bookingId, driverId }) => {
+  if (!mongoose.isValidObjectId(bookingId)) {
+    throw badRequestError("Invalid booking id");
+  }
+
+  // only drivers that were sent this ride may accept it
+  const wasNotified = await locationService.isDriverNotified(
+    bookingId,
+    driverId,
+  );
+
+  if (!wasNotified) {
+    // the set is deleted once a driver wins, so a late driver also lands here:
+    // tell them the ride is taken instead of "not offered to you"
+    const existing = await bookingRepository.findById(bookingId);
+
+    if (existing && existing.status !== BOOKING_STATUS.PENDING) {
+      throw conflictError(`Booking is already ${existing.status}`);
+    }
+
+    throw forbiddenError("This ride was not offered to you");
+  }
+
+  // atomic: only one driver can move the booking from pending to confirmed
+  const booking = await bookingRepository.confirmPendingBooking(
+    bookingId,
+    driverId,
+  );
+
+  if (!booking) {
+    const existing = await bookingRepository.findById(bookingId);
+
+    if (!existing) throw notFoundError("Booking not found");
+
+    throw conflictError(`Booking is already ${existing.status}`);
+  }
+
+  await removeNotificationFromOtherDrivers(bookingId, driverId);
+
+  return booking;
+};
+
+// Best effort: the booking is already confirmed, so a failure here must not
+// turn the driver's successful confirm into an error.
+const removeNotificationFromOtherDrivers = async (bookingId, winnerId) => {
+  try {
+    const notifiedDrivers = await locationService.getNotifiedDrivers(bookingId);
+
+    const otherDrivers = notifiedDrivers.filter(
+      (id) => id !== winnerId.toString(),
+    );
+
+    if (otherDrivers.length > 0) {
+      await axios.post(
+        `${ENV_CONFIG.WEBSOCKET_SERVER_URL}/api/remove-ride-notification`,
+        { rideId: bookingId.toString(), driverIds: otherDrivers },
+      );
+    }
+
+    await locationService.deleteNotifiedDrivers(bookingId);
+  } catch (err) {
+    logger.error(`failed to clear notifications for ${bookingId}`, err);
+  }
 };

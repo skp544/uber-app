@@ -62,3 +62,18 @@ export const storeNotifiedDrivers = async (bookingId, driverIds) => {
     console.log(`Added driver ${driverId} to the set for booking ${bookingId}`);
   }
 };
+
+export const isDriverNotified = async (bookingId, driverId) => {
+  return redisClient.sIsMember(
+    `notifiedDrivers:${bookingId}`,
+    driverId.toString(),
+  );
+};
+
+export const getNotifiedDrivers = async (bookingId) => {
+  return redisClient.sMembers(`notifiedDrivers:${bookingId}`);
+};
+
+export const deleteNotifiedDrivers = async (bookingId) => {
+  await redisClient.del(`notifiedDrivers:${bookingId}`);
+};
