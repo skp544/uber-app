@@ -5,6 +5,7 @@ import {
 } from "../config/constants.js";
 
 import * as bookingRepository from "../repositories/booking.repository.js";
+import { userRepository } from "../repositories/user.repository.js";
 import { getHaversineDistance } from "../utils/distance.js";
 import * as locationService from "../services/location.service.js";
 import mongoose from "mongoose";
@@ -100,6 +101,7 @@ export const confirmBooking = async ({ bookingId, driverId }) => {
   }
 
   await removeNotificationFromOtherDrivers(bookingId, driverId);
+  await notifyPassengerOfConfirmation(booking, driverId);
 
   return booking;
 };
@@ -124,5 +126,23 @@ const removeNotificationFromOtherDrivers = async (bookingId, winnerId) => {
     await locationService.deleteNotifiedDrivers(bookingId);
   } catch (err) {
     logger.error(`failed to clear notifications for ${bookingId}`, err);
+  }
+};
+
+// Best effort, like the clean-up above: the passenger can still see the
+// confirmed booking later even if the live notification does not get through.
+const notifyPassengerOfConfirmation = async (booking, driverId) => {
+  try {
+    const driver = await userRepository.findById(driverId);
+
+    await axios.post(`${ENV_CONFIG.WEBSOCKET_SERVER_URL}/api/notify-passenger`, {
+      passengerId: booking.passenger.toString(),
+      rideId: booking._id.toString(),
+      driver: driver
+        ? { id: driver._id.toString(), name: driver.name, phone: driver.phone }
+        : { id: driverId.toString() },
+    });
+  } catch (err) {
+    logger.error(`failed to notify passenger for ${booking._id}`, err);
   }
 };

@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Passenger App</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 32px 16px;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background: #f3f4f6;
+        color: #111827;
+        line-height: 1.5;
+      }
+
+      .container {
+        max-width: 480px;
+        margin: 0 auto 20px;
+        padding: 24px;
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+
+      h1 {
+        margin: 0 0 16px;
+        font-size: 1.6rem;
+      }
+
+      h2 {
+        margin: 0 0 16px;
+        font-size: 1.15rem;
+      }
+
+      .status {
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+
+      .status.connected {
+        background: #dcfce7;
+        color: #166534;
+      }
+
+      .status.disconnected {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+
+      .login-form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .login-form input {
+        padding: 10px 12px;
+        font-size: 1rem;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+      }
+
+      .login-form input:focus {
+        outline: none;
+        border-color: #111827;
+        box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.15);
+      }
+
+      button {
+        padding: 10px 16px;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #ffffff;
+        background: #111827;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #374151;
+      }
+
+      button:disabled {
+        background: #9ca3af;
+        cursor: not-allowed;
+      }
+
+      .btn-danger {
+        background: #dc2626;
+      }
+
+      .btn-danger:hover {
+        background: #b91c1c;
+      }
+
+      .empty-state {
+        margin: 0;
+        color: #6b7280;
+      }
+
+      .ride-card {
+        padding: 14px;
+        margin-bottom: 12px;
+        border: 1px solid #e5e7eb;
+        border-left: 4px solid #111827;
+        border-radius: 8px;
+        background: #f9fafb;
+      }
+
+      .ride-card p {
+        margin: 0 0 6px;
+      }
+
+      .ride-card button {
+        margin-top: 8px;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .row {
+        display: flex;
+        gap: 12px;
+      }
+
+      .row input {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .field-label {
+        margin: 8px 0 -4px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #6b7280;
+      }
+
+      .ride-form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .ride-form input {
+        padding: 10px 12px;
+        font-size: 1rem;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+      }
+
+      .ride-form input:focus {
+        outline: none;
+        border-color: #111827;
+        box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.15);
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        background: #fef3c7;
+        color: #92400e;
+      }
+
+      .badge.confirmed {
+        background: #dcfce7;
+        color: #166534;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Passenger app</h1>
+
+      <div id="loginStatus" class="status disconnected">Not logged in</div>
+    </div>
+
+    <div id="loginSection" class="container">
+      <h2>Passenger login</h2>
+
+      <div class="login-form">
+        <input type="email" id="email" placeholder="enter email" />
+        <input type="password" id="password" placeholder="enter password" />
+        <button id="loginBtn" onclick="login()">Login</button>
+      </div>
+    </div>
+
+    <div id="rideSection" class="container" hidden>
+      <h2>Request a ride</h2>
+
+      <div class="ride-form">
+        <p class="field-label">Pickup (latitude, longitude)</p>
+        <div class="row">
+          <input type="number" step="any" id="sourceLat" value="28.6139" />
+          <input type="number" step="any" id="sourceLng" value="77.209" />
+        </div>
+
+        <p class="field-label">Destination (latitude, longitude)</p>
+        <div class="row">
+          <input type="number" step="any" id="destLat" value="28.7041" />
+          <input type="number" step="any" id="destLng" value="77.1025" />
+        </div>
+
+        <button id="requestBtn" onclick="requestRide()">Request ride</button>
+        <button id="logoutBtn" class="btn-danger" onclick="logout()">
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <div id="bookingSection" class="container" hidden>
+      <h2>Your booking</h2>
+      <div id="bookingDetails"></div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const API_URL = "http://localhost:5005/api/v1";
+      const SOCKET_URL = "http://localhost:3005";
+
+      let token = null;
+      let socket = null;
+      let passengerId = null;
+
+      // what the booking card is showing, so a live update can redraw it
+      let currentBooking = null;
+      let currentNearbyDrivers = [];
+
+      function setLoginStatus(text, isLoggedIn) {
+        const statusEl = document.getElementById("loginStatus");
+
+        statusEl.textContent = text;
+        statusEl.className = isLoggedIn
+          ? "status connected"
+          : "status disconnected";
+      }
+
+      async function login() {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+
+        if (!email || !password) {
+          alert("Enter your email and password");
+          return;
+        }
+
+        try {
+          const response = await fetch(`${API_URL}/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+          });
+
+          const result = await response.json().catch(() => ({}));
+
+          if (!response.ok) {
+            throw new Error(
+              result.message || `HTTP error status: ${response.status}`,
+            );
+          }
+
+          token = result.data.token;
+
+          // login only returns the token, so fetch the user to get the id
+          const meResponse = await fetch(`${API_URL}/auth/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          if (!meResponse.ok) {
+            throw new Error(`HTTP error status: ${meResponse.status}`);
+          }
+
+          passengerId = (await meResponse.json()).data._id;
+
+          connectToWebSocket();
+
+          setLoginStatus(`Logged in as ${email}`, true);
+
+          document.getElementById("loginSection").hidden = true;
+          document.getElementById("rideSection").hidden = false;
+        } catch (err) {
+          console.log("login error: ", err);
+          alert(err.message || "login failed");
+        }
+      }
+
+      function connectToWebSocket() {
+        if (socket) return;
+
+        socket = io(SOCKET_URL);
+
+        // register on every (re)connect: the server forgets this passenger
+        // when the socket drops
+        socket.on("connect", () => {
+          if (passengerId) socket.emit("passenger-login", { passengerId });
+        });
+
+        socket.on("ride-confirmed", (data) => {
+          if (!currentBooking || currentBooking._id !== data.rideId) return;
+
+          currentBooking = { ...currentBooking, status: "confirmed" };
+          showBooking(currentBooking, currentNearbyDrivers, data.driver);
+        });
+      }
+
+      function logout() {
+        if (socket) {
+          // the server removes this passenger from Redis when the socket closes
+          socket.disconnect();
+          socket = null;
+        }
+
+        token = null;
+        passengerId = null;
+        currentBooking = null;
+        currentNearbyDrivers = [];
+
+        setLoginStatus("Not logged in", false);
+
+        document.getElementById("password").value = "";
+        document.getElementById("bookingDetails").innerHTML = "";
+
+        document.getElementById("rideSection").hidden = true;
+        document.getElementById("bookingSection").hidden = true;
+        document.getElementById("loginSection").hidden = false;
+      }
+
+      function readCoordinate(id) {
+        const value = parseFloat(document.getElementById(id).value);
+
+        return Number.isFinite(value) ? value : null;
+      }
+
+      async function requestRide() {
+        const source = {
+          latitude: readCoordinate("sourceLat"),
+          longitude: readCoordinate("sourceLng"),
+        };
+        const destination = {
+          latitude: readCoordinate("destLat"),
+          longitude: readCoordinate("destLng"),
+        };
+
+        const hasInvalid = [...Object.values(source), ...Object.values(destination)].some(
+          (value) => value === null,
+        );
+
+        if (hasInvalid) {
+          alert("Enter valid pickup and destination coordinates");
+          return;
+        }
+
+        const requestBtn = document.getElementById("requestBtn");
+        requestBtn.disabled = true;
+
+        try {
+          const response = await fetch(`${API_URL}/passenger/ride`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ source, destination }),
+          });
+
+          const result = await response.json().catch(() => ({}));
+
+          if (response.status === 401) {
+            alert(result.message || "Session expired, please log in again");
+            logout();
+            return;
+          }
+
+          if (!response.ok) {
+            throw new Error(
+              result.message || `HTTP error status: ${response.status}`,
+            );
+          }
+
+          showBooking(result.data.booking, result.data.nearbyDrivers);
+        } catch (err) {
+          console.log("ride request error: ", err);
+          alert(err.message || "failed to request ride");
+        } finally {
+          requestBtn.disabled = false;
+        }
+      }
+
+      function showBooking(booking, nearbyDrivers = [], driver = null) {
+        currentBooking = booking;
+        currentNearbyDrivers = nearbyDrivers;
+
+        const lines = [
+          ["Booking ID", booking._id],
+          ["Pickup", `${booking.source.latitude}, ${booking.source.longitude}`],
+          [
+            "Destination",
+            `${booking.destination.latitude}, ${booking.destination.longitude}`,
+          ],
+          ["Distance", `${Number(booking.distance).toFixed(2)} km`],
+          ["Fare", Number(booking.fare).toFixed(2)],
+          ["Drivers notified", nearbyDrivers.length],
+        ];
+
+        if (driver) {
+          lines.push(["Driver", driver.name || driver.id]);
+          if (driver.phone) lines.push(["Driver phone", driver.phone]);
+        }
+
+        const card = document.createElement("div");
+        card.className = "ride-card";
+
+        const status = document.createElement("p");
+        const badge = document.createElement("span");
+        badge.className =
+          booking.status === "confirmed" ? "badge confirmed" : "badge";
+        badge.textContent = booking.status;
+        status.append("Status: ", badge);
+        card.appendChild(status);
+
+        for (const [label, value] of lines) {
+          const line = document.createElement("p");
+          line.textContent = `${label}: ${value}`;
+          card.appendChild(line);
+        }
+
+        if (nearbyDrivers.length === 0 && !driver) {
+          const note = document.createElement("p");
+          note.className = "empty-state";
+          note.textContent = "No drivers are available near the pickup point.";
+          card.appendChild(note);
+        }
+
+        const details = document.getElementById("bookingDetails");
+        details.innerHTML = "";
+        details.appendChild(card);
+
+        document.getElementById("bookingSection").hidden = false;
+      }
+    </script>
+  </body>
+</html>
